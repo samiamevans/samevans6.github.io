@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SNWRK Programming Guide</title>
+<meta name="claude:search" content="A printable-style TV listings grid for the fictional Sam Network (SNWRK), covering Wednesday 10/28 through Sunday 11/1. Pick a day from the tab bar to see one table of hourly slots with a one-line programming preview; clicking a preview opens its show summary underneath. Plain black-and-white table styling like a class handout. Also known as a TV schedule or programming grid.">
+<style>
+  /* Layout: a handout-style sheet. Sticky day tabs on top, then one table per day (time, preview). Each preview opens its summary row below it. */
+  :root {
+    --bg: #f6f6f4;
+    --paper: #ffffff;
+    --fg: #141414;
+    --muted: #5b5b57;
+    --line: #141414;
+    --hover: #eaf0fb;
+    --reveal: #fff7d6;
+    --focus: #1a56db;
+    --font: Arial, Helvetica, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151515; --paper: #1e1e1e; --fg: #ececea; --muted: #a2a29d;
+      --line: #ececea; --hover: #222c40; --reveal: #3a3417; --focus: #7aa7ff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151515; --paper: #1e1e1e; --fg: #ececea; --muted: #a2a29d;
+    --line: #ececea; --hover: #222c40; --reveal: #3a3417; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 16px;
+    padding-top: calc(24px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+  .sheet { max-width: 900px; margin: 0 auto; background: var(--paper); padding: 28px clamp(16px, 4vw, 48px) 40px; border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent); }
+  .byline { text-align: right; line-height: 1.4; margin: 0 0 20px; }
+  h1 { font-size: 1.05rem; text-align: center; margin: 0 0 8px; text-wrap: balance; }
+  .hint { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
+
+  .bar { position: sticky; margin-top: 0; top: env(safe-area-inset-top, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; background: var(--paper); border-block: 1.5px solid var(--line); padding: 8px 0; margin-bottom: 24px; }
+  .bar a, .bar button { font: inherit; font-size: 0.85rem; color: var(--fg); background: transparent; border: 1.5px solid var(--line); padding: 5px 10px; text-decoration: none; cursor: pointer; line-height: 1.2; }
+  .bar a:hover, .bar button:hover { background: var(--hover); }
+  .bar a:focus-visible, .bar button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .bar a[aria-current="page"] { background: var(--fg); color: var(--paper); }
+  .bar .spacer { flex: 1 1 0; }
+  .bar button[aria-pressed="true"] { background: var(--fg); color: var(--paper); }
+
+  h2 { font-size: 1rem; font-weight: 400; text-align: center; margin: 0 0 12px; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { border: 1.5px solid var(--line); vertical-align: top; text-align: left; padding: 0; }
+  th { font-weight: 400; font-size: 1.05rem; padding: 10px 12px; }
+  col.t { width: 5.5rem; }
+  th[scope="row"] { font-size: 1.05rem; background: transparent; }
+  .slot { all: unset; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; cursor: pointer; font: inherit; line-height: 1.35; overflow-wrap: anywhere; }
+  .slot:hover { background: var(--hover); }
+  .slot:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  .slot .chev { flex: none; width: 10px; height: 10px; margin: 6px 4px 0 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.2s; }
+  .slot[aria-expanded="true"] .chev { transform: rotate(-135deg) translate(-2px, -2px); }
+  .it { font-style: italic; }
+  .bd { font-weight: 700; }
+  tr.sum { display: none; }
+  tr.sum.open { display: table-row; }
+  tr.sum th, tr.sum td { padding: 0; background: var(--reveal); }
+  .inner p { margin: 0; padding: 10px 12px; line-height: 1.35; overflow-wrap: anywhere; }
+  .inner p.it { font-style: italic; }
+</style>
+
+<main class="sheet">
+  <p class="byline">Sam Evans<br>Prof. Brunt<br>ENG 402</p>
+  <h1>SCHEDULED PROGRAMMING OF SNWRK (SAM NETWORK) 10/28-11/1</h1>
+  <p class="hint">Click programming preview for show summary</p>
+
+  <nav class="bar" aria-label="Days" id="bar"></nav>
+  <div id="days"></div>
+</main>
+
+<script>
+  var DATA = [{"day":"10/28 (WEDNESDAY)","times":["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM"],"preview":[{"t":"Sam gets his flu shot.","italic":false,"bold":false},{"t":"Sam exercises his civic duty.","italic":false,"bold":false},{"t":"Emily cooks pasta while Sam objects to a familiar green foe.","italic":false,"bold":false},{"t":"Sam tries to hide his disdain for spinach.","italic":false,"bold":false},{"t":"Sam and Emily head to a gas station for ice cream.","italic":false,"bold":false},{"t":"Sam comes up with a plot to force Jack into becoming the homecoming king.","italic":false,"bold":false},{"t":"NC-17 EXPLICIT CONTENT","italic":false,"bold":true},{"t":"Sam and Emily watch TV. Emily rules with her iron fist.","italic":false,"bold":false}],"summary":[{"t":"Ow.","italic":false,"bold":false},{"t":"Voting in California is like pouring salt water into the Pacific.","italic":false,"bold":false},{"t":"Emily said good spinach. That is an oxymoron.","italic":false,"bold":false},{"t":"Emily wasn’t buying it.","italic":false,"bold":false},{"t":"Sam gets mint chocolate chip, Emily gets vanilla.","italic":false,"bold":false},{"t":"Nominations for the homecoming court have come out. All of Sam’s friends frantically shared the link and encouraged nominating Jack.","italic":false,"bold":false},{"t":"Perv.","italic":false,"bold":false},{"t":"Emily did not let Sam eat salt and vinegar chips in bed.","italic":false,"bold":false}]},{"day":"10/29 (THURSDAY)","times":["1 AM","2 AM","3 AM","4 AM","5 AM","6 AM","7 AM","8 AM"],"preview":[{"t":"Arby’s. We have the meats. Arby’s. We have the meats. Arby’s. We have the meats.","italic":true,"bold":false},{"t":"Sam reads ESPN and The Ringer in his Data Journalism class. (RE-RUN)","italic":false,"bold":false},{"t":"This week on Survivor! Someone gets voted out, someone gets caught in a lie, and this show is still going on!","italic":true,"bold":false},{"t":"Sam and his friends, Jack, Eddie, and Mike; drive across western Kansas. (RE-RUN)","italic":false,"bold":false},{"t":"Trader Joe’s has a new haul of frozen food for the single chef! Indian, Italian, Chinese, and more!","italic":true,"bold":false},{"t":"Sam takes a new girl from Hinge on a first date. (RE-RUN)","italic":false,"bold":false},{"t":"Sam and Emily stay in for their second date. (RE-RUN)","italic":false,"bold":false},{"t":"The Panthers and Bryce Young travel to Green Bay to take on Christian Watson and the Packers tonight on Thursday Night Football.","italic":true,"bold":false}],"summary":[{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"The winners and losers of NFL Week 12 are revealed.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"Corn, corn, and more corn. Also, a game of Wavelength.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"The two of them go to the Hops Spot, before Sam writes a poem about the night.","italic":false,"bold":false},{"t":"Sam and Emily watch Star Wars IV, the best Star Wars movie.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false}]},{"day":"10/29 (THURSDAY)","times":["9 AM","10 AM","11 AM","12 PM","1 PM","2 PM","3 PM","4 PM"],"preview":[{"t":"A cozy and warm beginning to the day.","italic":false,"bold":false},{"t":"Sam watches the newest Survivor episode.","italic":false,"bold":false},{"t":"An early setback forces Sam to alter his morning plans.","italic":false,"bold":false},{"t":"Sam commits a classic college sin.","italic":false,"bold":false},{"t":"Emily makes a request for Sam to try and fulfill","italic":false,"bold":false},{"t":"Sam struggles to fight against Instagram Reels’ siren song.","italic":false,"bold":false},{"t":"Sam finds terrifying news when he looks at his weekend homework.","italic":false,"bold":false},{"t":"New “Inside the Mind™” technology allows us to watch Sam wrestle with his ADHD.","italic":false,"bold":false}],"summary":[{"t":"Sam lays in bed alongside Emily.","italic":false,"bold":false},{"t":"The Savu tribe loses immunity again, before a surprising elimination.","italic":false,"bold":false},{"t":"Sam loses out in the race to the first shower, and dumps his clothes into the washer.","italic":false,"bold":false},{"t":"Sam leaves his clothes in the dryer for an hour, while eating Arby’s.","italic":false,"bold":false},{"t":"Emily’s call for soft-boiled eggs on Sam’s grocery run is rendered unsuccessful.","italic":false,"bold":false},{"t":"Sam eventually manages to fold his laundry and put it away too.","italic":false,"bold":false},{"t":"After there had been just three submissions for the previous segment’s workshop, there are four this week.","italic":false,"bold":false},{"t":"When Sam was 14, his doctor suggested he had ADHD. His parents disagreed.","italic":false,"bold":false}]},{"day":"10/29 (THURSDAY)","times":["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM"],"preview":[{"t":"Emily treats Sam to dinner at the campus student center.","italic":false,"bold":false},{"t":"NC-17 EXPLICIT CONTENT","italic":false,"bold":true},{"t":"Sam explores theology, but in an unfamiliar vein.","italic":false,"bold":false},{"t":"Christian Watson: The Injury","italic":false,"bold":false},{"t":"Christian Watson II: The Ambulance","italic":false,"bold":false},{"t":"Christian Watson III: The Return","italic":false,"bold":false},{"t":"Sam calls his parents.","italic":false,"bold":false},{"t":"The Syracuse University Cage is your one-stop shop for all your camera equipment needs!","italic":true,"bold":false}],"summary":[{"t":"Emily’s got plenty of dining dollars that disappear at the end of the semester, so she is very generous.","italic":false,"bold":false},{"t":"Perv.","italic":false,"bold":false},{"t":"Sam watches a YouTube video about the existence of the baseball gods.","italic":false,"bold":false},{"t":"After a strong start, with 5 catches and 90 yards, a hard hit over the middle sends Watson to the locker room.","italic":false,"bold":false},{"t":"The camera catches Christian Watson heading into an ambulance.","italic":false,"bold":false},{"t":"Christian Watson hops out of the ambulance and jogs back onto the field.","italic":false,"bold":false},{"t":"Sam avoids a conversation about his upcoming unemployment.","italic":false,"bold":false},{"t":"Find out more after the break","italic":true,"bold":false}]},{"day":"10/30 (FRIDAY)","times":["1 AM","2 AM","3 AM","4 AM","5 AM","6 AM","7 AM","8 AM"],"preview":[{"t":"Sam gets into trouble with the law on his annual road trip. (RE-RUN)","italic":false,"bold":false},{"t":"McDonald’s might not have the spicy nuggets anymore but there’s still plenty to be lovin!","italic":true,"bold":false},{"t":"Sam watches PBS favorites Wild Kratts and Fetch! With Ruff Ruffman! (RE-RUN)","italic":false,"bold":false},{"t":"The Goldstein Student Center has plenty of options for broke, desperate Syracuse students!","italic":true,"bold":false},{"t":"Sam gets to lead his group’s rural emergency health news package that will theoretically air on Spectrum News. (RE-RUN)","italic":false,"bold":false},{"t":"Blood. Glory. Competition. Recreational division intramural basketball. 5 PM. Must-attend.","italic":true,"bold":false},{"t":"Sam argues with Mike about whether it is appropriate to say r***** on a regular basis. (RE-RUN)","italic":false,"bold":false},{"t":"Sam wakes up early in the morning and heads to the Cage.","italic":false,"bold":false}],"summary":[{"t":"Northeastern Ohio features the most tickets per capita in the United States. Sam discovers 87 in a 70 is apparently enough.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"Sam realizes at age 8 that he is a PBS kid, and that his friends are watching SpongeBob and iCarly.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"Sam, alongside homecoming candidate Jack and classmate Cam go film on several different days.","italic":false,"bold":false},{"t":"Find out more after the break!","italic":true,"bold":false},{"t":"Mike pushes that since his friends at home use the language it’s appropriate.","italic":false,"bold":false},{"t":"The camera is checked out successfully, with plenty of yawns in between.","italic":false,"bold":false}]},{"day":"10/30 (FRIDAY)","times":["9 AM","10 AM","11 AM","12 PM","1 PM","2 PM","3 PM","4 PM"],"preview":[{"t":"Sam drives to Watertown.","italic":false,"bold":false},{"t":"Sam films at North Country Health Clinic.","italic":false,"bold":false},{"t":"Sam eats McDonald’s.","italic":false,"bold":false},{"t":"Sam films at Clifton-Fine, New York’s first official designated rural emergency hospital.","italic":false,"bold":false},{"t":"Sam has a disastrous moment that threatens to derail his weekend plans.","italic":false,"bold":false},{"t":"Sam begins his two and a half hour drive back to the Cage.","italic":false,"bold":false},{"t":"A close call with the law sends a flutter down Sam’s spine.","italic":false,"bold":false},{"t":"Some good news to potentially save the weekend.","italic":false,"bold":false}],"summary":[{"t":"Spirits are high in the car as Sam sings along to trademarked content we cannot air.","italic":false,"bold":false},{"t":"The clinic closed down a month earlier as part of cuts to rural healthcare systems across the state. That’s the story Sam is covering.","italic":false,"bold":false},{"t":"The McDonald’s spicy nugget has been discontinued. SNWRK urges you to avoid Wendy’s for your spicy nugget needs.","italic":false,"bold":false},{"t":"A rural emergency hospital receives 3.3 million dollars a year in federal funding, but it cannot have patients stay for more than 48 hours.","italic":false,"bold":false},{"t":"While putting his $5,000 camera away, a gust of wind (and possibly poor usage of a tripod) leads to the camera falling to the floor and breaking.","italic":false,"bold":false},{"t":"Sam attempts to contact the Cage, but being in the area of a rural emergency hospital means he does not have service.","italic":false,"bold":false},{"t":"A police car pulls out from deep woods behind Sam, but ultimately pulls over the car in front of him.","italic":false,"bold":false},{"t":"Cage supervisor Vince informs Sam that there’s only $500 worth of damage.","italic":false,"bold":false}]},{"day":"10/30 (FRIDAY)","times":["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM"],"preview":[{"t":"Sam and his friends begin their intramural basketball season.","italic":false,"bold":false},{"t":"Sam returns home after basketball.","italic":false,"bold":false},{"t":"Sam makes a dangerous choice.","italic":false,"bold":false},{"t":"The evening, and by extension, Halloweekend, begins in earnest.","italic":false,"bold":false},{"t":"A delay in going out from an unsurprising source.","italic":false,"bold":false},{"t":"Sam faces confusion from public comments.","italic":false,"bold":false},{"t":"A switch in venue changes the evening’s tone.","italic":false,"bold":false},{"t":"Sam enjoys Pitch, but danger lurks.","italic":false,"bold":false}],"summary":[{"t":"Despite going 0-4 last season, two wins begins the new campaign.","italic":false,"bold":false},{"t":"Sam is unamused when he pulls his SpongeBob costume out of the box at the last minute.","italic":false,"bold":false},{"t":"Sam’s roommate Eddie joins him at the student center for dinner. Against Eddie’s warnings, Sam gets queso on his burrito.","italic":false,"bold":false},{"t":"Sam and Eddie walk to Jack’s house for a pregame.","italic":false,"bold":false},{"t":"Mike’s friends from the Syracuse club golf team are the last ones to get to the pregame.","italic":false,"bold":false},{"t":"Sam learns that the snail in SpongeBob meows, much to his surprise.","italic":false,"bold":false},{"t":"After spending the first hour bouncing between various house parties, Sam and friends head to Pitch, a local bar.","italic":false,"bold":false},{"t":"Sam finds out while leaving Pitch that Jack, who was escorted home by his girlfriend, has been vomiting, and may be headed to the hospital.","italic":false,"bold":false}]},{"day":"10/31 (SATURDAY)","times":["1 AM","2 AM","3 AM","4 AM","5 AM","6 AM","7 AM","8 AM"],"preview":[{"t":"Jack is cared for by his girlfriend and Joe.","italic":false,"bold":false},{"t":"Der Klassiker, Germany’s most important soccer match between Bayern Munich and Dortmund begins at 1:30 pm.","italic":true,"bold":false},{"t":"Mike reveals an embarrassing moment. (RE-RUN)","italic":false,"bold":false},{"t":"Are you 21? Can you still not tie a tie? Are you two months away from beginning a career where you need to wear a tie on screen? How to tie a tie on YouTube might be for you!","italic":true,"bold":false},{"t":"Sam requests a personal favorite for his 7th birthday. (RE-RUN)","italic":false,"bold":false},{"t":"Syracuse football hosts SMU as the Orange look to right the ship and end a losing streak.","italic":true,"bold":false},{"t":"Sam is introduced to a new technology. (RE-RUN)","italic":false,"bold":false},{"t":"Syracuse’s Sadler dining hall has been a favorite of freshmen for years. But, if you want to spend your dining dollars, you can go back as a senior!","italic":true,"bold":false}],"summary":[{"t":"Sam stumbles his way to the Syracuse bus stop and falls asleep once getting home.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false},{"t":"Mike mentions that he could not “perform” for more than 15 seconds. The lucky lady? Emily’s sorority sister.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false},{"t":"Sam asks Nana for Costco’s frozen tilapia as a dinner request, while he and his friends play football.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false},{"t":"Sam’s sophomore year roommate brings an air fryer to campus, changing his food choices forever.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false}]},{"day":"10/31 (SATURDAY)","times":["9 AM","10 AM","11 AM","12 PM","1 PM","2 PM","3 PM","4 PM"],"preview":[{"t":"Army of Darkness (1992)","italic":true,"bold":false},{"t":"Army of Darkness (1992)","italic":true,"bold":false},{"t":"Sam wakes up in Emily’s bed, but cannot find easy access to H2O.","italic":false,"bold":false},{"t":"Mike attempts to convince Sam to change his Saturday plans.","italic":false,"bold":false},{"t":"Sam, Joe and Lucas head to the bar to watch Der Klassiker, but are met with a surprise.","italic":false,"bold":false},{"t":"Joe leaves to pick up food that can be brought into the bar.","italic":false,"bold":false},{"t":"Late drama in Germany leaves one happy and one frustrated.","italic":false,"bold":false},{"t":"An unbelievable result from inside the Syracuse football stadium.","italic":false,"bold":false}],"summary":[{"t":"A man is trapped in medieval England and fights an undead army to get back home. It is the third movie in the Evil Dead series and a direct follow-up to Evil Dead II (1987).","italic":true,"bold":false},{"t":"So, so good.","italic":false,"bold":false},{"t":"An oversized, and slightly awkward Jabba the Hutt mug is chosen to do the job.","italic":false,"bold":false},{"t":"Sam quickly shuts down attending the Syracuse football game.","italic":false,"bold":false},{"t":"The three of them find that Wolff’s Biergarten in Syracuse does have all the soccer games. They do not serve food.","italic":false,"bold":false},{"t":"Sam and Lucas, who are only acquaintances, and are rooting for opposite teams, have a nice conversation at halftime.","italic":false,"bold":false},{"t":"Dortmund rallies twice to steal a 2-2 draw in Munich. Sam is pleased. Lucas bemoans hitting the post thrice.","italic":false,"bold":false},{"t":"The Orange upset nationally ranked SMU, sending fans storming the field. It’s the second field storm Sam’s missed while at SU.","italic":false,"bold":false}]},{"day":"10/31 (SATURDAY)","times":["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM"],"preview":[{"t":"Sam struggles to prepare himself for his Halloween night out with Emily.","italic":false,"bold":false},{"t":"Emily insists on eating at Sadler dining hall, much to Sam’s chagrin.","italic":false,"bold":false},{"t":"Sam solves a recurring issue.","italic":false,"bold":false},{"t":"Sam makes one last fight to avoid the evening.","italic":false,"bold":false},{"t":"Sam faces a difficult test away from home.","italic":false,"bold":false},{"t":"The road game continues to pose challenges.","italic":false,"bold":false},{"t":"The night continues to evolve.","italic":false,"bold":false},{"t":"The evening’s magnum opus.","italic":false,"bold":false}],"summary":[{"t":"The planned hangover cure of chicken wings and more beer puts Sam into a curled up ball.","italic":false,"bold":false},{"t":"Sam struggles his way through the meal, before vomiting as soon as he arrives back at home.","italic":false,"bold":false},{"t":"Sam watches the ‘How to tie a tie’ video, before heading downstairs dressed as Jim to meet Emily’s Pam.","italic":false,"bold":false},{"t":"While fighting the aftermath of nausea, Sam ultimately loses the crusade to avoid going out. He resolves to limit his drinks.","italic":false,"bold":false},{"t":"The only people Sam knows at the pregame are Emily and Emily’s sorority sister who Mike slept with.","italic":false,"bold":false},{"t":"The pregame does not have cell service or WiFi, making it very difficult for Sam to scroll Twitter.","italic":false,"bold":false},{"t":"Sam and Emily head to a new party, which is overpacked, loud, and features indoor smoking. Getting in costs $20 for guys.","italic":false,"bold":false},{"t":"Sam and Emily go to Pi Kapp, where Emily’s very drunk friend turns her lips blue by making out with a smurf. Sam slightly enjoys Mr. Brightside.","italic":false,"bold":false}]},{"day":"11/1 (SUNDAY)","times":["1 AM","2 AM","3 AM","4 AM","5 AM","6 AM","7 AM","8 AM"],"preview":[{"t":"The odyssey homeward.","italic":false,"bold":false},{"t":"Sam finishes his evening with a home-cooked meal.","italic":false,"bold":false},{"t":"Eddie introduces Sam to Dazed after turning 21. (RE-RUN)","italic":false,"bold":false},{"t":"The Browns play the Steelers looking to win in Pittsburgh for just the second time in Sam’s lifetime.","italic":true,"bold":false},{"t":"Sam faces a devastating reality after breaking news. (RE-RUN)","italic":false,"bold":false},{"t":"November is diabetic awareness month! 40 million Americans have diabetes, but just 5% of them have Type 1.","italic":true,"bold":false},{"t":"Sam drafts his dynasty league fantasy football team (RE-RUN).","italic":false,"bold":false},{"t":"The Chiefs play the Broncos on Sunday afternoon, with the winner taking first in the AFC West.","italic":true,"bold":false}],"summary":[{"t":"Sam and Emily race through the cold to the Syracuse bus stop.","italic":false,"bold":false},{"t":"Sam heats up the wings he did not finish at lunch in his air fryer.","italic":false,"bold":false},{"t":"Sam and Eddie smoke a joint he bought from Dazed.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false},{"t":"The Browns trade multiple first round picks and guarantee 27-time sexual assaulter Deshaun Watson 230 million dollars.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false},{"t":"Sam drafts CeeDee Lamb, Harold Fannin, and Kenneth Walker.","italic":false,"bold":false},{"t":"Find out more after the break.","italic":true,"bold":false}]},{"day":"11/1 (SUNDAY)","times":["9 AM","10 AM","11 AM","12 PM","1 PM","2 PM","3 PM","4 PM"],"preview":[{"t":"THE HISTORY OF SLIPPING ON BANANA PEELS (PRETTY GOOD, EPISODE 14)","italic":false,"bold":false},{"t":"Mike calls with a request for Sam to fulfill.","italic":false,"bold":false},{"t":"Sam complains about Mike’s actions before a reveal from Emily.","italic":false,"bold":false},{"t":"A tempting plan is offered.","italic":false,"bold":false},{"t":"Browns vs. Steelers begins as expected.","italic":false,"bold":false},{"t":"Deshuan Watson fumbles and leads the Browns to three consecutive punts.","italic":false,"bold":false},{"t":"Sam faces a long 4th quarter.","italic":false,"bold":false},{"t":"Sam turns his attention away from the real football games.","italic":false,"bold":false}],"summary":[{"t":"Creative journalist Jon Bois says, “Beware of banana peels. They are capable of inflicting great physical harm.””","italic":false,"bold":false},{"t":"Sam picks Mike up after his night out under the impression Mike doesn’t know where his car is. Mike reveals that is not the case.","italic":false,"bold":false},{"t":"Emily, after asking to speak honestly, says she does not really care for Mike. Sam understands.","italic":false,"bold":false},{"t":"Sam and Eddie agree to end the night by smoking a joint.","italic":false,"bold":false},{"t":"The Browns, who are last in first quarter points, trail by 10 early.","italic":false,"bold":false},{"t":"Sam yells, “Why are we still starting this rapist!”","italic":false,"bold":false},{"t":"Jack’s Steelers are in cruise control. He is not shy about it.","italic":false,"bold":false},{"t":"Sam has a 59% chance to win in fantasy football.","italic":false,"bold":false}]},{"day":"11/1 (SUNDAY)","times":["5 PM","6 PM","7 PM","8 PM","9 PM","10 PM","11 PM","12 AM"],"preview":[{"t":"Sam is left in solitary confinement.","italic":false,"bold":false},{"t":"CBS airs Chiefs v. Broncos.","italic":true,"bold":false},{"t":"Sam is conflicted between real life football and fantasy implications.","italic":false,"bold":false},{"t":"Sam puts the finishing touches on a lazy, but productive Sunday.","italic":false,"bold":false},{"t":"A tasty surprise from Eddie brightens Sam’s evening.","italic":false,"bold":false},{"t":"Emily’s put in danger, and her brother calls Sam to check in.","italic":false,"bold":false},{"t":"An unsurprising hero emerges for Sam.","italic":false,"bold":false},{"t":"Sam and Eddie spend some quality time.","italic":false,"bold":false}],"summary":[{"t":"Eddie, Jack, and Mike all head out for various reasons.","italic":false,"bold":false},{"t":"Jim Nantz and JJ Watt on the call.","italic":true,"bold":false},{"t":"The Chiefs are stuffed at the goal line, giving the Broncos a big win. Chiefs running back Kenneth Walker was tackled at the 1.","italic":false,"bold":false},{"t":"Sam cleans his room and wraps up the very last of his homework.","italic":false,"bold":false},{"t":"Eddie makes bacon.","italic":false,"bold":false},{"t":"Emily’s sugar levels spiked to 400, so Sam ran downstairs after the call from Emily’s brother to check in.","italic":false,"bold":false},{"t":"Rachaad White, projected just a handful of points, finds the end zone in the final minute of Sunday Night Football. Sam’s fantasy football team is 7-1.","italic":false,"bold":false},{"t":"They smoke and watch Curb Your Enthusiasm and enjoy freedom from work and school.","italic":false,"bold":false}]}];
+
+  // One list of slots per day, in broadcast order.
+  var days = [];
+  var byDay = {};
+  DATA.forEach(function (b) {
+    if (!byDay[b.day]) { byDay[b.day] = []; days.push(b.day); }
+    b.times.forEach(function (time, i) {
+      byDay[b.day].push({ time: time, p: b.preview[i], s: b.summary[i] });
+    });
+  });
+  function dayId(d) { return "day-" + d.split(" ")[0].replace("/", ""); }
+  function dayLabel(d) { return d.replace(/ \((\w)(\w+)\)/, function (m, c, rest) { return " " + c + rest.toLowerCase(); }); }
+
+  var bar = document.getElementById("bar");
+  var daysEl = document.getElementById("days");
+  var tabs = {};
+  var sections = {};
+  var pairs = {};
+
+  days.forEach(function (d) {
+    var a = document.createElement("a");
+    a.href = "#" + dayId(d);
+    a.textContent = dayLabel(d);
+    bar.appendChild(a);
+    tabs[d] = a;
+  });
+  var spacer = document.createElement("span");
+  spacer.className = "spacer";
+  bar.appendChild(spacer);
+  var toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.id = "toggle-all";
+  toggle.setAttribute("aria-pressed", "false");
+  toggle.textContent = "Open all summaries";
+  bar.appendChild(toggle);
+
+  days.forEach(function (d) {
+    var section = document.createElement("section");
+    section.id = dayId(d);
+    section.hidden = true;
+    var h = document.createElement("h2");
+    h.textContent = d;
+    section.appendChild(h);
+
+    var table = document.createElement("table");
+    var cg = document.createElement("colgroup");
+    cg.innerHTML = '<col class="t"><col>';
+    table.appendChild(cg);
+    var thead = document.createElement("thead");
+    thead.innerHTML = '<tr><th scope="col">Time</th><th scope="col">Programming</th></tr>';
+    table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    pairs[d] = [];
+
+    byDay[d].forEach(function (slot, i) {
+      var id = "note-" + dayId(d) + "-" + i;
+
+      var tr = document.createElement("tr");
+      tr.className = "prev";
+      var th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = slot.time;
+      var td = document.createElement("td");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot";
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", id);
+      var label = document.createElement("span");
+      label.className = (slot.p.italic ? "it " : "") + (slot.p.bold ? "bd" : "");
+      label.textContent = slot.p.t;
+      var chev = document.createElement("span");
+      chev.className = "chev";
+      chev.setAttribute("aria-hidden", "true");
+      btn.appendChild(label);
+      btn.appendChild(chev);
+      td.appendChild(btn);
+      tr.appendChild(th);
+      tr.appendChild(td);
+
+      var sr = document.createElement("tr");
+      sr.className = "sum";
+      sr.id = id;
+      var sth = document.createElement("th");
+      sth.setAttribute("aria-hidden", "true");
+      var std = document.createElement("td");
+      std.innerHTML = '<div class="inner"><p></p></div>';
+      var np = std.querySelector("p");
+      np.textContent = slot.s.t;
+      if (slot.s.italic) np.className = "it";
+      sr.appendChild(sth);
+      sr.appendChild(std);
+
+      tbody.appendChild(tr);
+      tbody.appendChild(sr);
+      pairs[d].push({ btn: btn, row: sr });
+      btn.addEventListener("click", function () {
+        var open = sr.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        syncToggle();
+      });
+    });
+
+    table.appendChild(tbody);
+    section.appendChild(table);
+    daysEl.appendChild(section);
+    sections[d] = section;
+  });
+
+  var current = days[0];
+  function show(d) {
+    current = d;
+    days.forEach(function (x) {
+      sections[x].hidden = x !== d;
+      if (x === d) tabs[x].setAttribute("aria-current", "page"); else tabs[x].removeAttribute("aria-current");
+    });
+    syncToggle();
+  }
+  function fromHash() {
+    var h = location.hash.slice(1);
+    var hit = days.filter(function (d) { return dayId(d) === h; })[0];
+    show(hit || days[0]);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+
+  function allOpen() { return pairs[current].every(function (p) { return p.row.classList.contains("open"); }); }
+  function syncToggle() {
+    var all = allOpen();
+    toggle.setAttribute("aria-pressed", all ? "true" : "false");
+    toggle.textContent = all ? "Close all summaries" : "Open all summaries";
+  }
+  toggle.addEventListener("click", function () {
+    var open = !allOpen();
+    pairs[current].forEach(function (p) {
+      p.row.classList.toggle("open", open);
+      p.btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    syncToggle();
+  });
+</script>
+</body>
+</html>
